@@ -30,6 +30,53 @@ config.plugins.DOMWrapper.install(wrapper => {
 // jsdom not supplying this
 window.scrollTo = () => {}
 
+function createWebStorage () {
+  let store = Object.create(null)
+
+  return {
+    get length () {
+      return Object.keys(store).length
+    },
+    clear () {
+      store = Object.create(null)
+    },
+    getItem (key) {
+      const k = String(key)
+      return Object.prototype.hasOwnProperty.call(store, k)
+        ? store[ k ]
+        : null
+    },
+    key (index) {
+      const keys = Object.keys(store)
+      return index >= 0 && index < keys.length
+        ? keys[ index ]
+        : null
+    },
+    removeItem (key) {
+      delete store[ String(key) ]
+    },
+    setItem (key, value) {
+      store[ String(key) ] = String(value)
+    }
+  }
+}
+
+if (typeof window.localStorage?.setItem !== 'function') {
+  Object.defineProperty(window, 'localStorage', {
+    value: createWebStorage(),
+    writable: true,
+    configurable: true
+  })
+}
+
+if (typeof window.sessionStorage?.setItem !== 'function') {
+  Object.defineProperty(window, 'sessionStorage', {
+    value: createWebStorage(),
+    writable: true,
+    configurable: true
+  })
+}
+
 /**
  * Examples:
  *   expect(variable).$any([ 'x', 'y', 1, /z/, ... ])

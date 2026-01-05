@@ -404,9 +404,27 @@ export default createComponent({
           }
         }
 
-        return bodySlot(
+        const result = bodySlot(
           getBodyScope(cfg)
         )
+
+        const applyKey = (vnode, vnodeKey) => {
+          if (vnode === null || vnode === void 0 || typeof vnode !== 'object') {
+            return vnode
+          }
+
+          if (vnode.key != null || vnode.type !== 'tr') {
+            return vnode
+          }
+
+          return h(vnode.type, { ...(vnode.props || {}), key: vnodeKey }, vnode.children)
+        }
+
+        if (Array.isArray(result) === true) {
+          return result.map((vnode, index) => applyKey(vnode, index === 0 ? key : `${ String(key) }__${ index }`))
+        }
+
+        return applyKey(result, key)
       }
 
       const
@@ -488,9 +506,18 @@ export default createComponent({
         topRow = slots[ 'top-row' ],
         bottomRow = slots[ 'bottom-row' ]
 
-      let child = computedRows.value.map(
-        (row, pageIndex) => getTBodyTR(row, body, pageIndex)
-      )
+      let child = []
+
+      computedRows.value.forEach((row, pageIndex) => {
+        const tr = getTBodyTR(row, body, pageIndex)
+
+        if (Array.isArray(tr) === true) {
+          child = child.concat(tr)
+        }
+        else {
+          child.push(tr)
+        }
+      })
 
       if (topRow !== void 0) {
         child = topRow({ cols: computedCols.value }).concat(child)
